@@ -1,8 +1,7 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, 
-    QPushButton, QLineEdit, QListWidget, QListWidgetItem,
-    QTextEdit, QComboBox, QSplitter, QFrame, QMessageBox,
-    QInputDialog, QApplication
+    QPushButton, QListWidget, QListWidgetItem,
+    QTextEdit, QComboBox, QSplitter, QFrame, QMessageBox
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
@@ -75,11 +74,11 @@ class FavoritesPage(QWidget):
         detail_header.addWidget(self.detail_title)
         detail_header.addStretch()
         
-        self.add_note_btn = QPushButton("添加笔记")
-        self.add_note_btn.setProperty("secondary", "true")
-        self.add_note_btn.setFixedWidth(100)
-        self.add_note_btn.clicked.connect(self.edit_note)
-        self.add_note_btn.setEnabled(False)
+        self.save_note_btn = QPushButton("保存笔记")
+        self.save_note_btn.setProperty("success", "true")
+        self.save_note_btn.setFixedWidth(100)
+        self.save_note_btn.clicked.connect(self.save_note)
+        self.save_note_btn.setEnabled(False)
         
         self.remove_btn = QPushButton("取消收藏")
         self.remove_btn.setProperty("danger", "true")
@@ -87,7 +86,7 @@ class FavoritesPage(QWidget):
         self.remove_btn.clicked.connect(self.remove_favorite)
         self.remove_btn.setEnabled(False)
         
-        detail_header.addWidget(self.add_note_btn)
+        detail_header.addWidget(self.save_note_btn)
         detail_header.addWidget(self.remove_btn)
         detail_layout.addLayout(detail_header)
         
@@ -100,9 +99,10 @@ class FavoritesPage(QWidget):
         detail_layout.addWidget(note_label)
         
         self.note_edit = QTextEdit()
-        self.note_edit.setReadOnly(True)
-        self.note_edit.setMaximumHeight(100)
-        self.note_edit.setStyleSheet("padding: 10px; background-color: #fdf6ec; border: 1px solid #faecd8; border-radius: 6px;")
+        self.note_edit.setReadOnly(False)
+        self.note_edit.setMaximumHeight(120)
+        self.note_edit.setPlaceholderText("在此输入您的笔记...")
+        self.note_edit.setStyleSheet("padding: 10px; border-radius: 6px;")
         detail_layout.addWidget(self.note_edit)
         
         self.detail_content = QTextEdit()
@@ -148,7 +148,7 @@ class FavoritesPage(QWidget):
         self.detail_meta.setText("")
         self.note_edit.setPlainText("")
         self.detail_content.setText("")
-        self.add_note_btn.setEnabled(False)
+        self.save_note_btn.setEnabled(False)
         self.remove_btn.setEnabled(False)
     
     def show_favorite_detail(self, item: QListWidgetItem):
@@ -171,37 +171,29 @@ class FavoritesPage(QWidget):
         self.detail_meta.setText("  |  ".join(meta_parts))
         
         note = self.db_manager.get_favorite_note(fav['type'], fav['item_id']) or ""
-        self.note_edit.setPlainText(note if note else "暂无笔记")
+        self.note_edit.setPlainText(note)
         
         content = ""
         if detail:
             content = detail.get('content') or detail.get('full_text') or ""
         self.detail_content.setText(content)
         
-        self.add_note_btn.setEnabled(True)
+        self.save_note_btn.setEnabled(True)
         self.remove_btn.setEnabled(True)
     
-    def edit_note(self):
+    def save_note(self):
         if not self.current_favorite:
             return
         
-        current_note = self.db_manager.get_favorite_note(
-            self.current_favorite['type'], 
-            self.current_favorite['item_id']
-        ) or ""
+        note = self.note_edit.toPlainText().strip()
         
-        note, ok = QInputDialog.getMultiLineText(
-            self, "编辑笔记", "请输入笔记内容：", current_note
+        self.db_manager.update_favorite_note(
+            self.current_favorite['type'],
+            self.current_favorite['item_id'],
+            note
         )
         
-        if ok:
-            self.db_manager.update_favorite_note(
-                self.current_favorite['type'],
-                self.current_favorite['item_id'],
-                note
-            )
-            self.note_edit.setPlainText(note if note else "暂无笔记")
-            QMessageBox.information(self, "提示", "笔记已保存")
+        QMessageBox.information(self, "提示", "笔记已保存")
     
     def remove_favorite(self):
         if not self.current_favorite:
