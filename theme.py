@@ -510,6 +510,11 @@ QMainWindow {
 QWidget {
     font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
     font-size: 14px;
+    color: #e0e0e0;
+}
+
+QLabel {
+    color: #e0e0e0;
 }
 
 QPushButton {
